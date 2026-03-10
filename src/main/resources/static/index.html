@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kharcha — Track Your Expenses</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #ffffff;
+            color: #1a1d2e;
+            overflow-x: hidden;
+        }
+
+        /* ══════════════════════════════
+           LANDING PAGE
+        ══════════════════════════════ */
+        #landing {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1),
+                        opacity 0.8s ease;
+        }
+
+        #landing.slide-up {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .landing-inner {
+            text-align: center;
+            padding: 24px;
+        }
+
+        .landing-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            padding: 6px 16px;
+            border-radius: 100px;
+            margin-bottom: 32px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .landing-title {
+            font-size: clamp(60px, 10vw, 100px);
+            font-weight: 800;
+            letter-spacing: -3px;
+            line-height: 1;
+            margin-bottom: 24px;
+            color: #1a1d2e;
+        }
+
+        .landing-title span {
+            color: #4f46e5;
+        }
+
+        .landing-sub {
+            font-size: 18px;
+            color: #6b7280;
+            font-weight: 400;
+            line-height: 1.6;
+            max-width: 480px;
+            margin: 0 auto 48px;
+        }
+
+        .landing-sub strong {
+            color: #1a1d2e;
+            font-weight: 600;
+        }
+
+        .start-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 36px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px rgba(79,70,229,0.3);
+        }
+
+        .start-btn:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(79,70,229,0.4);
+        }
+
+        .start-btn .arrow {
+            font-size: 18px;
+            transition: transform 0.2s;
+        }
+
+        .start-btn:hover .arrow { transform: translateX(4px); }
+
+        .landing-features {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            margin-top: 56px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .feature-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .feature-pill .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        .landing-divider {
+            width: 1px;
+            height: 16px;
+            background: #e5e7eb;
+        }
+
+        /* Decorative blobs */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .blob-1 {
+            width: 400px; height: 400px;
+            background: #eef2ff;
+            top: -100px; right: -100px;
+        }
+        .blob-2 {
+            width: 300px; height: 300px;
+            background: #f0fdf4;
+            bottom: -80px; left: -80px;
+        }
+
+        /* ══════════════════════════════
+           MAIN APP
+        ══════════════════════════════ */
+        #app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transition: opacity 0.5s ease 0.4s;
+        }
+
+        #app.visible { opacity: 1; }
+
+        /* Header */
+        .app-header {
+            background: #ffffff;
+            border-bottom: 1px solid #ebebf0;
+            padding: 0 48px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 800;
+            color: #1a1d2e;
+            letter-spacing: -0.5px;
+        }
+        .logo span { color: #4f46e5; }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        .live-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: blink 2s ease-in-out infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+        /* Page layout */
+        .page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 36px 24px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+            flex: 1;
+        }
+
+        /* Stats */
+        .stats-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #ebebf0;
+            padding: 24px 28px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .stat-card:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.07);
+            transform: translateY(-2px);
+        }
+
+        .stat-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #1a1d2e;
+        }
+
+        /* Card */
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #ebebf0;
+            padding: 28px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .badge {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+            background: #f3f4f6;
+            padding: 4px 12px;
+            border-radius: 100px;
+        }
+
+        /* Expense list */
+        .expense-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .expense-item {
+            display: grid;
+            grid-template-columns: 44px 1fr auto auto;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #f3f4f6;
+            background: #fafafa;
+            transition: background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+            animation: fadeUp 0.25s ease;
+        }
+        .expense-item:hover {
+            background: #ffffff;
+            border-color: #e0e0ea;
+            transform: translateX(3px);
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        }
+
+        @keyframes fadeUp {
+            from { opacity:0; transform: translateY(8px); }
+            to   { opacity:1; transform: translateY(0); }
+        }
+
+        .cat-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .exp-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+        .exp-meta  { font-size: 12px; color: #9ca3af; font-weight: 500; }
+
+        .exp-amount {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1a1d2e;
+            white-space: nowrap;
+        }
+
+        .del-btn {
+            width: 30px; height: 30px;
+            border-radius: 8px;
+            background: transparent;
+            border: 1px solid #f3f4f6;
+            color: #d1d5db;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .del-btn:hover { background: #fef2f2; border-color: #fecaca; color: #ef4444; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+        .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+        .empty-state p { font-size: 14px; line-height: 1.8; }
+
+        /* Form */
+        .form-title { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 12px; }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px 14px;
+            background: #f9fafb;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            color: #1a1d2e;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+        input::placeholder { color: #c4c8d4; font-weight: 400; }
+        input:focus, select:focus {
+            border-color: #4f46e5;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.08);
+        }
+        select option { background: #fff; color: #1a1d2e; }
+
+        .add-btn {
+            width: 100%;
+            padding: 13px;
+            background: #4f46e5;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 14px rgba(79,70,229,0.25);
+        }
+        .add-btn:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(79,70,229,0.35);
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid #ebebf0;
+            padding: 28px 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafafa;
+        }
+
+        .footer-left {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a1d2e;
+        }
+        .footer-left span { color: #4f46e5; }
+
+        .footer-center {
+            font-size: 13px;
+            color: #9ca3af;
+            font-weight: 500;
+        }
+
+        .footer-stack {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stack-tag {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4f46e5;
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        /* Category colors */
+        .cat-food          { background: #fff7ed; }
+        .cat-transport     { background: #ecfdf5; }
+        .cat-shopping      { background: #f5f3ff; }
+        .cat-entertainment { background: #fdf2f8; }
+        .cat-health        { background: #f0fdf4; }
+        .cat-education     { background: #eff6ff; }
+        .cat-other         { background: #f9fafb; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<!-- ══ LANDING PAGE ══ -->
+<div id="landing">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="landing-inner">
+        <div class="landing-badge">Personal Finance Tracker</div>
+
+        <h1 class="landing-title">Khar<span>cha</span></h1>
+
+        <p class="landing-sub">
+            Track every rupee you spend.<br>
+            <strong>Simple, fast, and built for real life.</strong>
+        </p>
+
+        <button class="start-btn" onclick="launch()">
+            Start Tracking <span class="arrow">→</span>
+        </button>
+
+        <div class="landing-features">
+            <div class="feature-pill"><div class="dot"></div> Add Expenses Instantly</div>
+            <div class="landing-divider"></div>
+            <div class="feature-pill"><div class="dot"></div> Category Breakdown</div>
+            <div class="landing-divider"></div>
+            <div class="feature-pill"><div class="dot"></div> Stored in Real Database</div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MAIN APP ══ -->
+<div id="app">
+
+    <header class="app-header">
+        <div class="logo">Khar<span>cha</span></div>
+        <div class="header-right">
+            <div class="live-dot"></div>
+            Live tracking
+        </div>
+    </header>
+
+    <div class="page">
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:#eff6ff">💰</div>
+                <div>
+                    <div class="stat-label">Total Spent</div>
+                    <div class="stat-value" id="totalAmount">₹0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background:#f0fdf4">📋</div>
+                <div>
+                    <div class="stat-label">Transactions</div>
+                    <div class="stat-value" id="totalCount">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background:#fff7ed">🏆</div>
+                <div>
+                    <div class="stat-label">Top Category</div>
+                    <div class="stat-value" id="topCategory" style="font-size:18px">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense List -->
+        <div class="card">
+            <div class="section-header">
+                <div class="section-title">Recent Expenses</div>
+                <div class="badge" id="expCountBadge">0 entries</div>
+            </div>
+            <div class="expense-list" id="expenseList">
+                <div class="empty-state">
+                    <div class="icon">🧾</div>
+                    <p>No expenses recorded yet.<br>Add your first entry →</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Form -->
+        <div class="card" style="align-self: start; position: sticky; top: 88px;">
+            <div class="form-title">Add Expense</div>
+
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="title" placeholder="e.g. Grocery run" />
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="category">
+                    <option value="">Choose category</option>
+                    <option value="Food">🍔 Food</option>
+                    <option value="Transport">🚗 Transport</option>
+                    <option value="Shopping">🛍 Shopping</option>
+                    <option value="Entertainment">🎬 Entertainment</option>
+                    <option value="Health">💊 Health</option>
+                    <option value="Education">📚 Education</option>
+                    <option value="Other">📦 Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="amount" placeholder="0.00" />
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="date" />
+            </div>
+            <div class="form-group">
+                <label>Note <span style="color:#c4c8d4;font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+                <input type="text" id="description" placeholder="Any extra details..." />
+            </div>
+
+            <button class="add-btn" onclick="addExpense()">+ Add Expense</button>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-left">Khar<span>cha</span></div>
+        <div class="footer-center">Built by <strong>Sudhanshu</strong> · Personal Finance Tracker</div>
+        <div class="footer-stack">
+            <div class="stack-tag">Java</div>
+            <div class="stack-tag">Spring Boot</div>
+            <div class="stack-tag">MySQL</div>
+            <div class="stack-tag">REST API</div>
+        </div>
+    </footer>
+
+</div>
+
+<script>
+    const API = 'http://localhost:8080/api/expenses';
+
+    const catMeta = {
+        'Food':          { icon: '🍔', cls: 'cat-food' },
+        'Transport':     { icon: '🚗', cls: 'cat-transport' },
+        'Shopping':      { icon: '🛍', cls: 'cat-shopping' },
+        'Entertainment': { icon: '🎬', cls: 'cat-entertainment' },
+        'Health':        { icon: '💊', cls: 'cat-health' },
+        'Education':     { icon: '📚', cls: 'cat-education' },
+        'Other':         { icon: '📦', cls: 'cat-other' },
+    };
+
+    function launch() {
+        document.getElementById('landing').classList.add('slide-up');
+        document.getElementById('app').classList.add('visible');
+        loadExpenses();
+    }
+
+    async function loadExpenses() {
+        const res = await fetch(API);
+        const data = await res.json();
+        renderExpenses(data);
+        updateStats(data);
+    }
+
+    function renderExpenses(expenses) {
+        const list = document.getElementById('expenseList');
+        document.getElementById('expCountBadge').textContent =
+            `${expenses.length} entr${expenses.length !== 1 ? 'ies' : 'y'}`;
+
+        if (expenses.length === 0) {
+            list.innerHTML = `<div class="empty-state"><div class="icon">🧾</div><p>No expenses recorded yet.<br>Add your first entry →</p></div>`;
+            return;
+        }
+
+        list.innerHTML = [...expenses].reverse().map(e => {
+            const m = catMeta[e.category] || { icon: '📦', cls: 'cat-other' };
+            const amt = parseFloat(e.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+            return `
+            <div class="expense-item">
+                <div class="cat-icon ${m.cls}">${m.icon}</div>
+                <div>
+                    <div class="exp-title">${e.title}</div>
+                    <div class="exp-meta">${e.category} · ${e.date}${e.description ? ' · ' + e.description : ''}</div>
+                </div>
+                <div class="exp-amount">₹${amt}</div>
+                <button class="del-btn" onclick="deleteExpense(${e.id})" title="Delete">✕</button>
+            </div>`;
+        }).join('');
+    }
+
+    function updateStats(expenses) {
+        const total = expenses.reduce((s, e) => s + parseFloat(e.amount), 0);
+        document.getElementById('totalAmount').textContent =
+            '₹' + total.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        document.getElementById('totalCount').textContent = expenses.length;
+
+        if (expenses.length > 0) {
+            const freq = {};
+            expenses.forEach(e => freq[e.category] = (freq[e.category] || 0) + 1);
+            const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0][0];
+            const m = catMeta[top] || { icon: '📦' };
+            document.getElementById('topCategory').textContent = m.icon + ' ' + top;
+        } else {
+            document.getElementById('topCategory').textContent = '—';
+        }
+    }
+
+    async function addExpense() {
+        const title       = document.getElementById('title').value.trim();
+        const category    = document.getElementById('category').value;
+        const amount      = document.getElementById('amount').value;
+        const date        = document.getElementById('date').value;
+        const description = document.getElementById('description').value.trim();
+
+        if (!title || !category || !amount || !date) {
+            alert('Please fill in Title, Category, Amount and Date!');
+            return;
+        }
+
+        await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, category, amount: parseFloat(amount), date, description })
+        });
+
+        ['title', 'amount', 'date', 'description'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('category').value = '';
+        loadExpenses();
+    }
+
+    async function deleteExpense(id) {
+        await fetch(API + '/' + id, { method: 'DELETE' });
+        loadExpenses();
+    }
+</script>
+</body>
+</html>
